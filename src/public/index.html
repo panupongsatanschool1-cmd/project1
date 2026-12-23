@@ -2,18 +2,44 @@
 <html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ระบบยืม-คืนหนังสือ</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Tahoma,sans-serif;background:#f1f5f9;color:#1e293b}
-header{background:#1e40af;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-nav button{margin-left:6px}main{max-width:820px;margin:20px auto;padding:0 14px}
-.card{background:#fff;border-radius:10px;padding:18px;box-shadow:0 1px 4px #0002;margin-bottom:14px}
-input{display:block;width:100%;padding:9px;margin:6px 0 12px;border:1px solid #cbd5e1;border-radius:6px}
-button{background:#2563eb;color:#fff;border:0;padding:8px 14px;border-radius:6px;cursor:pointer}
-button.alt{background:#64748b}table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}
-.free{color:#16a34a;font-weight:bold}.busy{color:#dc2626;font-weight:bold}#msg{padding:10px;border-radius:6px;margin-bottom:12px;display:none}
-.err{background:#fee2e2;color:#991b1b}.ok{background:#dcfce7;color:#166534}.hero{text-align:center;padding:30px 10px}.hero button{margin:6px}
+:root{--bg:#121212;--surface:#181818;--mid:#1f1f1f;--hover:#282828;--text:#fff;--muted:#b3b3b3;--green:#1ed760;--red:#f3727f;--line:#7c7c7c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 "Helvetica Neue",Helvetica,Arial,Tahoma,sans-serif}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+aside{background:var(--surface);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:block;font-size:18px;padding:0 16px 20px}
+nav{display:flex;flex-direction:column;gap:4px}
+main{padding:28px 24px;min-width:0}
+h1,h2{font-size:24px;margin:0 0 20px}h3{font-size:16px;margin:0}
+button{font-family:inherit;font-size:14px;font-weight:700;line-height:1;border:0;border-radius:9999px;padding:12px 24px;cursor:pointer;background:var(--green);color:#000;text-transform:uppercase}
+button:hover{filter:brightness(1.1)}button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+button.alt{background:var(--mid);color:var(--text)}
+nav button{background:none;color:var(--muted);font-weight:400;text-align:left;text-transform:none;white-space:nowrap}
+nav button:hover{color:var(--text)}nav button.on{background:var(--mid);color:var(--text);font-weight:700}
+.panel{background:var(--surface);border-radius:8px;padding:24px;max-width:440px}
+.panel button{width:100%}
+label{display:block;font-size:14px;font-weight:700}
+input{display:block;width:100%;margin:8px 0 16px;padding:12px 20px;border:0;border-radius:500px;background:var(--mid);color:var(--text);font:inherit;font-weight:400;box-shadow:0 0 0 1px var(--line) inset}
+input:focus{outline:2px solid var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.book{background:var(--surface);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px;min-height:160px;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px}.stat{background:var(--surface);border-radius:8px;padding:16px;color:var(--muted);font-size:14px}.stat b{display:block;font-size:24px;color:var(--text);margin-top:8px}
+h3+.scroll{margin-top:12px}.scroll+h3{margin-top:24px}.stats+h3{margin-top:24px}
+.book img,.nocover{width:100%;aspect-ratio:2/3;object-fit:contain;border-radius:6px;background:var(--mid)}.nocover{display:grid;place-items:center;color:var(--muted);font-size:14px}
+.book:hover{background:var(--hover)}.book p{margin:0;font-size:14px;color:var(--muted)}.book .foot{margin-top:auto;padding-top:8px}
+.scroll{overflow-x:auto;background:var(--surface);border-radius:8px;padding:8px 16px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:12px 8px;text-align:left;border-bottom:1px solid var(--hover)}th{color:var(--muted);font-weight:400}
+.free{color:var(--green);font-weight:700}.busy{color:var(--red);font-weight:700}
+#msg{padding:12px 20px;border-radius:8px;margin-bottom:16px;display:none;background:var(--mid);font-weight:700}
+#msg.err{color:var(--red)}#msg.ok{color:var(--green)}
+.hero p{color:var(--muted);margin:0 0 24px}.hero button{margin:0 8px 8px 0}
+@media (max-width:768px){
+.app{display:block}
+aside{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;padding:8px;z-index:1;box-shadow:0 -8px 24px #0008}
+.brand{display:none}nav{flex-direction:row;overflow-x:auto}nav button{padding:12px 14px}
+main{padding:20px 14px 90px}}
 </style></head><body>
-<header><b>📚 ระบบยืม-คืนหนังสือ</b><nav id="nav"></nav></header>
-<main><div id="msg"></div><div id="view"></div></main>
+<div class="app"><aside><b class="brand">ระบบยืม-คืนหนังสือ</b><nav id="nav"></nav></aside>
+<main><div id="msg"></div><div id="view"></div></main></div>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,40 +48,48 @@ async function api(url,body){const r=await fetch(url,body?{method:'POST',headers
   const d=await r.json();if(!r.ok)throw new Error(d.error||'เกิดข้อผิดพลาด');return d}
 function msg(t,ok){const m=$('#msg');m.textContent=t;m.className=ok?'ok':'err';m.style.display=t?'block':'none'}
 const val=id=>document.getElementById(id).value;
-async function go(page){msg('');me=await api('/api/me');nav();await pages[page]()}
-function nav(){const b=(p,t)=>`<button onclick="go('${p}')">${t}</button>`;
+async function go(page){msg('');me=await api('/api/me');nav(page);await pages[page]()}
+function nav(cur){const b=(p,t)=>`<button class="${p===cur?'on':''}" onclick="go('${p}')">${t}</button>`;
   $('#nav').innerHTML=b('home','หน้าหลัก')+b('books','รายการหนังสือ')+
-   (me.member?b('borrowPage','ยืม')+b('returnPage','คืน')+b('history','ประวัติ')+`<button class="alt" onclick="logout()">ออก (${esc(me.member.full_name)})</button>`:
-    me.admin?b('members','สมาชิก')+b('addBook','เพิ่มหนังสือ')+b('borrowed','ที่ถูกยืม')+`<button class="alt" onclick="logout()">ออก (แอดมิน)</button>`:
-    b('login','เข้าสู่ระบบ')+b('register','สมัครสมาชิก')+b('adminLogin','แอดมิน'))}
+   (me.member?b('borrowPage','ยืม')+b('returnPage','คืน')+b('history','ประวัติ')+`<button onclick="logout()">ออก (${esc(me.member.full_name)})</button>`:
+    me.admin?b('dashboard','Dashboard')+b('members','สมาชิก')+b('addBook','เพิ่มหนังสือ')+b('borrowed','ที่ถูกยืม')+`<button onclick="logout()">ออก (แอดมิน)</button>`:
+    b('login','เข้าสู่ระบบ')+b('register','สมัครสมาชิก'))}
 async function logout(){await api('/api/logout',{});go('home')}
-const form=(fields,fn,label)=>fields.map(([id,l,t])=>`<label>${l}<input id="${id}" type="${t||'text'}"></label>`).join('')+`<button onclick="${fn}()">${label}</button>`;
+const form=(fields,fn,label)=>fields.map(([id,l,t])=>`<label>${l}<input id="${id}" type="${t||'text'}"${t==='file'?' accept="image/png,image/jpeg,image/webp"':''}></label>`).join('')+`<button onclick="${fn}()">${label}</button>`;
 const table=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${h.length}">ไม่มีข้อมูล</td></tr>`}</table>`;
 const st=s=>`<span class="${s==='ว่าง'?'free':'busy'}">${esc(s)}</span>`;
-const show=h=>$('#view').innerHTML=`<div class="card">${h}</div>`;
+const show=h=>$('#view').innerHTML=h;
+const panel=h=>show(`<div class="panel">${h}</div>`);
+const list=(title,head,rows)=>show(`<h2>${title}</h2><div class="scroll">${table(head,rows)}</div>`);
+const cards=(title,books,foot,empty)=>show(`<h2>${title}</h2>`+(books.length?`<div class="grid">${books.map(x=>`<article class="book">${x.cover?`<img src="covers/${esc(x.cover)}" alt="ปก ${esc(x.title)}">`:'<div class="nocover">ไม่มีรูปปก</div>'}<h3>${esc(x.title)}</h3><p>${esc(x.author)}</p><div class="foot">${foot(x)}</div></article>`).join('')}</div>`:`<p>${empty}</p>`));
 
 const pages={
- home:async()=>$('#view').innerHTML=`<div class="card hero"><h1>ยินดีต้อนรับสู่ห้องสมุดออนไลน์</h1><p>ค้นหา ยืม และคืนหนังสือได้ง่ายๆ</p>
+ home:async()=>$('#view').innerHTML=`<div class="hero"><h1>ยินดีต้อนรับสู่ห้องสมุดออนไลน์</h1><p>ค้นหา ยืม และคืนหนังสือได้ง่ายๆ</p>
   <button onclick="go('books')">ดูรายการหนังสือ</button>${me.member||me.admin?'':'<button onclick="go(\'login\')">เข้าสู่ระบบ</button><button class="alt" onclick="go(\'register\')">สมัครสมาชิก</button>'}</div>`,
- register:async()=>show('<h2>สมัครสมาชิก</h2>'+form([['u','ชื่อผู้ใช้'],['p','รหัสผ่าน','password'],['n','ชื่อ-นามสกุล'],['t','เบอร์โทร']],'doRegister','สมัคร')),
- login:async()=>show('<h2>เข้าสู่ระบบสมาชิก</h2>'+form([['u','ชื่อผู้ใช้'],['p','รหัสผ่าน','password']],'doLogin','เข้าสู่ระบบ')),
- adminLogin:async()=>show('<h2>เข้าสู่ระบบผู้ดูแลระบบ</h2>'+form([['u','ชื่อผู้ใช้'],['p','รหัสผ่าน','password']],'doAdminLogin','เข้าสู่ระบบ')),
- books:async()=>{const b=await api('/api/books');show('<h2>รายการหนังสือ</h2>'+table(['รหัส','ชื่อหนังสือ','ผู้แต่ง','สถานะ'],b.map(x=>[x.book_id,esc(x.title),esc(x.author),st(x.status)])))},
- borrowPage:async()=>{const b=(await api('/api/books')).filter(x=>x.status==='ว่าง');
-  show('<h2>ยืมหนังสือ</h2>'+table(['ชื่อหนังสือ','ผู้แต่ง',''],b.map(x=>[esc(x.title),esc(x.author),`<button onclick="doBorrow(${x.book_id})">ยืม</button>`])))},
+ register:async()=>panel('<h2>สมัครสมาชิก</h2>'+form([['u','ชื่อผู้ใช้'],['p','รหัสผ่าน','password'],['n','ชื่อ-นามสกุล'],['t','เบอร์โทร']],'doRegister','สมัคร')),
+ login:async()=>panel('<h2>เข้าสู่ระบบ</h2>'+form([['u','ชื่อผู้ใช้'],['p','รหัสผ่าน','password']],'doLogin','เข้าสู่ระบบ')),
+ dashboard:async()=>{const d=await api('/api/admin/dashboard');
+  const block=(t,head,rows,empty)=>`<h3>${t}</h3><div class="scroll">${rows.length?table(head,rows):`<p>${empty}</p>`}</div>`;
+  show('<h2>Dashboard</h2><div class="stats">'+[['หนังสือทั้งหมด',d.total],['ว่าง',d.free],['ถูกยืม',d.borrowedCount],['สมาชิก',d.members]].map(([t,n])=>`<div class="stat"><span>${t}</span><b>${n}</b></div>`).join('')+'</div>'
+   +block('หนังสือที่กำลังถูกยืม',['หนังสือ','ผู้ยืม','วันที่ยืม'],d.borrowed.map(x=>[esc(x.title),esc(x.full_name),esc(x.borrow_date)]),'ไม่มีหนังสือถูกยืม')
+   +block('ยืม-คืนล่าสุด',['รายการ','หนังสือ','สมาชิก','วันที่'],d.recent.map(x=>[x.action,esc(x.title),esc(x.full_name),esc(x.date)]),'ยังไม่มีรายการ'))},
+ books:async()=>cards('รายการหนังสือ',await api('/api/books'),x=>`รหัส ${x.book_id} &nbsp; ${st(x.status)}`,'ยังไม่มีหนังสือ'),
+ borrowPage:async()=>cards('ยืมหนังสือ',(await api('/api/books')).filter(x=>x.status==='ว่าง'),x=>`<button onclick="doBorrow(${x.book_id})">ยืม</button>`,'ไม่มีหนังสือว่างให้ยืม'),
  returnPage:async()=>{const h=(await api('/api/history')).filter(x=>!x.return_date);
-  show('<h2>คืนหนังสือ</h2>'+table(['ชื่อหนังสือ','วันที่ยืม',''],h.map(x=>[esc(x.title),x.borrow_date,`<button onclick="doReturn(${x.borrow_id})">คืน</button>`])))},
- history:async()=>{const h=await api('/api/history');show('<h2>ประวัติการยืม-คืน</h2>'+table(['ชื่อหนังสือ','วันที่ยืม','วันที่คืน'],h.map(x=>[esc(x.title),x.borrow_date,x.return_date||'<i>ยังไม่คืน</i>'])))},
- members:async()=>{const m=await api('/api/admin/members');show('<h2>ข้อมูลสมาชิก</h2>'+table(['รหัส','ชื่อผู้ใช้','ชื่อ-นามสกุล','เบอร์โทร'],m.map(x=>[x.member_id,esc(x.username),esc(x.full_name),esc(x.phone)])))},
- addBook:async()=>show('<h2>เพิ่มหนังสือ</h2>'+form([['t','ชื่อหนังสือ'],['a','ผู้แต่ง']],'doAddBook','เพิ่ม')),
- borrowed:async()=>{const b=await api('/api/admin/borrowed');show('<h2>หนังสือที่ถูกยืม</h2>'+table(['ชื่อหนังสือ','ผู้ยืม','วันที่ยืม'],b.map(x=>[esc(x.title),esc(x.full_name),x.borrow_date])))}
+  list('คืนหนังสือ',['ชื่อหนังสือ','วันที่ยืม',''],h.map(x=>[esc(x.title),x.borrow_date,`<button onclick="doReturn(${x.borrow_id})">คืน</button>`]))},
+ history:async()=>{const h=await api('/api/history');list('ประวัติการยืม-คืน',['ชื่อหนังสือ','วันที่ยืม','วันที่คืน'],h.map(x=>[esc(x.title),x.borrow_date,x.return_date||'<i>ยังไม่คืน</i>']))},
+ members:async()=>{const m=await api('/api/admin/members');list('ข้อมูลสมาชิก',['รหัส','ชื่อผู้ใช้','ชื่อ-นามสกุล','เบอร์โทร'],m.map(x=>[x.member_id,esc(x.username),esc(x.full_name),esc(x.phone)]))},
+ addBook:async()=>panel('<h2>เพิ่มหนังสือ</h2>'+form([['t','ชื่อหนังสือ'],['a','ผู้แต่ง'],['f','รูปปก (ไม่บังคับ, ไม่เกิน 2 MB)','file']],'doAddBook','เพิ่ม')),
+ borrowed:async()=>{const b=await api('/api/admin/borrowed');list('หนังสือที่ถูกยืม',['ชื่อหนังสือ','ผู้ยืม','วันที่ยืม'],b.map(x=>[esc(x.title),esc(x.full_name),x.borrow_date]))}
 };
 const act=async(fn,after,okText)=>{try{await fn();await go(after);if(okText)msg(okText,true)}catch(e){msg(e.message)}};
 const doRegister=()=>act(()=>api('/api/register',{username:val('u'),password:val('p'),full_name:val('n'),phone:val('t')}),'login','สมัครสำเร็จ เข้าสู่ระบบได้เลย');
-const doLogin=()=>act(()=>api('/api/login',{username:val('u'),password:val('p')}),'books');
-const doAdminLogin=()=>act(()=>api('/api/admin/login',{username:val('u'),password:val('p')}),'members');
+const doLogin=async()=>{try{const r=await api('/api/login',{username:val('u'),password:val('p')});await go(r.role==='admin'?'dashboard':'books')}catch(e){msg(e.message)}};
 const doBorrow=id=>act(()=>api('/api/borrow',{book_id:id}),'borrowPage','ยืมสำเร็จ');
 const doReturn=id=>act(()=>api('/api/return',{borrow_id:id}),'returnPage','คืนสำเร็จ');
-const doAddBook=()=>act(()=>api('/api/admin/books',{title:val('t'),author:val('a')}),'addBook','เพิ่มหนังสือสำเร็จ');
+const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('อ่านไฟล์รูปไม่ได้'));r.readAsDataURL(f)});
+const doAddBook=()=>act(async()=>{const f=document.getElementById('f').files[0];
+  if(f&&(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>2*1024*1024))throw new Error('รูปต้องเป็น JPG, PNG หรือ WEBP ไม่เกิน 2 MB');
+  await api('/api/admin/books',{title:val('t'),author:val('a'),image:f?await readFile(f):null})},'addBook','เพิ่มหนังสือสำเร็จ');
 go('home');
 </script></body></html>

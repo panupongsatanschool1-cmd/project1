@@ -20,7 +20,8 @@ CREATE TABLE Book (
     title      VARCHAR(150) NOT NULL,
     author     VARCHAR(100) NOT NULL,
     status     VARCHAR(10)  NOT NULL DEFAULT 'ว่าง'
-               CHECK (status IN ('ว่าง','ถูกยืม'))
+               CHECK (status IN ('ว่าง','ถูกยืม')),
+    cover      VARCHAR(100)
 );
 
 CREATE TABLE Borrow (
@@ -41,7 +42,4 @@ INSERT INTO Member (username, password, full_name, phone) VALUES
 ('somying','1234','สมหญิง รักเรียน','0822222222'),
 ('malee','1234','มาลี สุขสบาย','0833333333');
 
-INSERT INTO Book (title, author, status) VALUES
-('การเขียนโปรแกรมเบื้องต้น','อ.ปรีชา','ว่าง'),
-('ฐานข้อมูลสำหรับมือใหม่','อ.วิภา','ว่าง'),
-('พื้นฐานเครือข่ายคอมพิวเตอร์','อ.สมศักดิ์','ว่าง');
+-- หนังสือตัวอย่าง: รัน  node ../database/update_books.js  จากโฟลเดอร์ src
