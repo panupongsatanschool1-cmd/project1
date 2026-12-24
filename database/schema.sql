@@ -38,8 +38,8 @@ CREATE TABLE Borrow (
 INSERT INTO Admin (username, password, full_name) VALUES ('admin','admin123','ผู้ดูแลระบบ');
 
 INSERT INTO Member (username, password, full_name, phone) VALUES
-('somchai','1234','สมชาย ใจดี','0811111111'),
-('somying','1234','สมหญิง รักเรียน','0822222222'),
-('malee','1234','มาลี สุขสบาย','0833333333');
+('panupong','1234','panupong','0812223333'),
+('pati','1234','ปฎิภาณ','0845554446'),
+('Noppadol','1234','นพดล','0825557777');
 
 -- หนังสือตัวอย่าง: รัน  node ../database/update_books.js  จากโฟลเดอร์ src
