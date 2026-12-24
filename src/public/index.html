@@ -54,13 +54,13 @@ nav button{flex-direction:column;gap:4px;font-size:12px;flex:1 0 auto}
 .gd h2{font-size:32px;line-height:40px;font-weight:700;letter-spacing:-.02em;margin:0 0 24px}
 .gd section{margin-top:40px}.gd h3{font-size:24px;line-height:32px;margin:0 0 16px}
 .gd .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:24px}
-.gd .stat{background:#181818;border-radius:8px;padding:16px;transition:background .2s}.gd .stat:hover{background:#282828}
+.gd .stat{background:#181818;border-radius:8px;padding:16px;transition:background .2s}
 .gd .stat span{color:#a7a7a7;font-size:12px;font-weight:700}.gd .stat b{display:block;font-size:32px;line-height:40px;font-weight:800;margin-top:8px}
 .gd .ratio{display:flex;height:8px;border-radius:9999px;overflow:hidden;background:#282828}
 .gd .ratio i,.gd .legend i{background:#1db954}.gd .ratio i.out,.gd .legend i.out{background:#e22134}
 .gd .legend{display:flex;gap:24px;margin-top:12px;color:#a7a7a7;font-size:14px}.gd .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
 .gd ul{list-style:none;margin:0;padding:8px;background:#181818;border-radius:8px}
-.gd li{display:flex;align-items:center;gap:16px;min-height:56px;padding:8px;border-radius:4px}.gd li:hover{background:#282828}
+.gd li{display:flex;align-items:center;gap:16px;min-height:56px;padding:8px;border-radius:4px}
 .gd li img,.gd .thumb{width:40px;height:40px;object-fit:cover;border-radius:4px;background:#282828;flex:none}
 .gd li div{flex:1;min-width:0}.gd li b,.gd li small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .gd li small,.gd li time{color:#a7a7a7;font-size:12px}.gd li time{flex:none}
@@ -78,7 +78,7 @@ td,.gd li,.gd .stat,input{transition:background-color .2s,transform .25s,box-sha
 @media (hover:hover){
 button:hover{transform:scale(1.04)}nav button:hover{transform:none;background:var(--mid)}nav button:hover svg{transform:translateX(3px)}
 .book:hover{transform:translateY(-6px);box-shadow:0 12px 24px #0009}.book:hover img{transform:scale(1.04)}
-tr:hover td{background:var(--hover)}.gd li:hover{transform:translateX(4px)}.gd .stat:hover{transform:translateY(-4px)}}
+tr:hover td{background:var(--hover)}}
 .enter{animation:rise .35s ease backwards}
 .enter .book,.enter .gd li{animation:rise .4s ease backwards;animation-delay:calc(var(--i,0)*50ms)}
 .enter .ratio{transform-origin:left;animation:grow .9s ease backwards}
@@ -88,9 +88,24 @@ tr:hover td{background:var(--hover)}.gd li:hover{transform:translateX(4px)}.gd .
 @keyframes drop{from{opacity:0;transform:translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.book:hover,.book:hover img,button:hover{transform:none}}
 .book.zoom{position:fixed;margin:0;z-index:20;background:var(--hover);box-shadow:0 16px 48px #000c;transition:transform .3s ease}
+/* หน้าต่างสถานะ */
+[data-book]{cursor:pointer}
+dialog{width:min(720px,calc(100% - 24px));max-height:90vh;padding:0;border:0;border-radius:8px;background:var(--surface);color:var(--text);box-shadow:0 8px 24px #000c}
+dialog[open]{animation:rise .3s ease}dialog::backdrop{background:#000a}
+dialog>:not(.close){margin-left:24px;margin-right:24px}dialog>.split{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:56px;margin-bottom:24px}
+.split img,.split .nocover{width:100%;aspect-ratio:2/3;object-fit:contain;border-radius:6px;background:var(--mid)}
+.split h2{overflow-wrap:anywhere;margin-bottom:12px}.split p{color:var(--muted)}
+dialog>h3{margin-bottom:8px}dialog>.scroll{background:var(--mid);margin-bottom:24px}
+.close{position:absolute;top:12px;right:12px;padding:10px 14px}
+@media (max-width:768px){dialog>:not(.close){margin-left:14px;margin-right:14px}dialog>.split{gap:14px}.split h2{font-size:18px}}
+.edit-acts{display:flex;flex-wrap:wrap;gap:8px}dialog input,dialog select{margin:6px 0 12px;padding:10px 14px}
+dialog td input,dialog select{margin:0;width:auto;min-width:130px}select{border:0;border-radius:4px;background:var(--surface);color:var(--text);font:inherit}
+#dmsg{font-weight:700}#dmsg.ok{color:var(--green)}#dmsg.err{color:var(--red)}dialog>.hint{color:var(--muted);font-size:12px;margin-top:0}
+dialog{width:min(820px,calc(100% - 24px))}@media (max-width:600px){dialog>.split{grid-template-columns:1fr}.split>img{max-width:220px;margin:0 auto}}
 </style></head><body>
 <div class="app"><aside><b class="brand">ระบบยืม-คืนหนังสือ</b><nav id="nav"></nav></aside>
 <main><div id="msg"></div><div id="view"></div></main></div>
+<dialog id="status" aria-label="สถานะหนังสือ"></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -99,7 +114,8 @@ async function api(url,body){const r=await fetch(url,body?{method:'POST',headers
   const d=await r.json();if(!r.ok)throw new Error(d.error||'เกิดข้อผิดพลาด');return d}
 function msg(t,ok){const m=$('#msg');m.textContent=t;m.className=ok?'ok':'err';m.style.display=t?'block':'none'}
 const val=id=>document.getElementById(id).value;
-async function go(page){closeZoom();msg('');me=await api('/api/me');nav(page);await pages[page]();animatePage()}
+let current='home';
+async function go(page){current=page;closeZoom();$('#status').close();msg('');me=await api('/api/me');nav(page);await pages[page]();animatePage()}
 function nav(cur){const b=(p,t)=>`<button class="${p===cur?'on':''}" onclick="go('${p}')">${icon(p)}<span>${t}</span></button>`;
   $('#nav').innerHTML=b('home','หน้าหลัก')+b('books','รายการหนังสือ')+
    (me.member?b('borrowPage','ยืม')+b('returnPage','คืน')+b('history','ประวัติ')+`<button onclick="logout()">${icon('logout')}<span>ออก (${esc(me.member.full_name)})</span></button>`:
@@ -112,7 +128,7 @@ const st=s=>`<span class="${s==='ว่าง'?'free':'busy'}">${esc(s)}</span>`
 const show=h=>$('#view').innerHTML=h;
 const panel=h=>show(`<div class="panel">${h}</div>`);
 const list=(title,head,rows)=>show(`<h2>${title}</h2><div class="scroll">${table(head,rows)}</div>`);
-const cards=(title,books,foot,empty)=>show(`<h2>${title}</h2>`+(books.length?`<div class="grid">${books.map(x=>`<article class="book">${x.cover?`<img src="covers/${esc(x.cover)}" alt="ปก ${esc(x.title)}">`:'<div class="nocover">ไม่มีรูปปก</div>'}<h3>${esc(x.title)}</h3><p>${esc(x.author)}</p><div class="foot">${foot(x)}</div></article>`).join('')}</div>`:`<p>${empty}</p>`));
+const cards=(title,books,foot,empty)=>show(`<h2>${title}</h2>`+(books.length?`<div class="grid">${books.map(x=>`<article class="book" data-book="${x.book_id}">${x.cover?`<img src="covers/${esc(x.cover)}" alt="ปก ${esc(x.title)}">`:'<div class="nocover">ไม่มีรูปปก</div>'}<h3>${esc(x.title)}</h3><p>${esc(x.author)}</p><div class="foot">${foot(x)}</div></article>`).join('')}</div>`:`<p>${empty}</p>`));
 
 // ไอคอนเมนู
 const ICONS={home:'M3 11l9-8 9 8M5 10v10h14V10',books:'M4 4h6a2 2 0 012 2v14a3 3 0 00-3-2H4zM20 4h-6a2 2 0 00-2 2v14a3 3 0 013-2h5z',
@@ -130,24 +146,22 @@ function renderShelf(){
   const q=val('q').trim().toLowerCase();
   const found=homeBooks.filter(x=>q?(x.title+' '+x.author).toLowerCase().includes(q):x.status==='ว่าง');
   $('#shelf').innerHTML=`<div class="head"><h2>${q?`ผลการค้นหา (${found.length})`:'พร้อมให้ยืม'}</h2><button class="alt" onclick="go('books')">ดูทั้งหมด</button></div>`+
-    (found.length?`<div class="${q?'grid':'row'}">${found.map(x=>`<article class="book">${coverImg(x)}<h3>${esc(x.title)}</h3><p>${esc(x.author)}</p><div class="foot">${homeAction(x)}</div></article>`).join('')}</div>`
+    (found.length?`<div class="${q?'grid':'row'}">${found.map(x=>`<article class="book" data-book="${x.book_id}">${coverImg(x)}<h3>${esc(x.title)}</h3><p>${esc(x.author)}</p><div class="foot">${homeAction(x)}</div></article>`).join('')}</div>`
     :`<p>${q?'ไม่พบหนังสือที่ค้นหา':'ตอนนี้ไม่มีหนังสือว่าง'}</p>`);
 }
 const homeBorrow=id=>act(()=>api('/api/borrow',{book_id:id}),'home','ยืมสำเร็จ');
 
 // จัดการหนังสือ / สมาชิก (ผู้ดูแลระบบ)
-let adminBooks=[],adminMembers=[];
+let adminMembers=[];
 const manage=(title,addText,addFn,head,rows)=>show(`<div class="head top"><h2>${title}</h2><button onclick="${addFn}()">${addText}</button></div><div class="scroll">${table(head,rows)}</div>`);
 const actions=(edit,del,id)=>`<div class="acts"><button class="alt" onclick="${edit}(${id})">แก้ไข</button><button class="alt danger" onclick="${del}(${id})">ลบ</button></div>`;
 const setVal=(id,v)=>{document.getElementById(id).value=v??''};
-function editBook(id){const x=adminBooks.find(b=>b.book_id===id);msg('');
-  panel(`<h2>${x?'แก้ไขหนังสือ':'เพิ่มหนังสือ'}</h2>`+form([['t','ชื่อหนังสือ'],['a','ผู้แต่ง'],['f',x?'รูปปกใหม่ (ไม่เลือก = ใช้รูปเดิม)':'รูปปก (ไม่บังคับ, ไม่เกิน 2 MB)','file']],`saveBook.bind(null,${x?id:0})`,'บันทึก')+`<button class="alt cancel" onclick="go('addBook')">ยกเลิก</button>`);
-  if(x){setVal('t',x.title);setVal('a',x.author)}}
+function newBook(){msg('');
+  panel('<h2>เพิ่มหนังสือ</h2>'+form([['t','ชื่อหนังสือ'],['a','ผู้แต่ง'],['f','รูปปก (ไม่บังคับ, ไม่เกิน 2 MB)','file']],'saveBook','บันทึก')+`<button class="alt cancel" onclick="go('addBook')">ยกเลิก</button>`);animatePage()}
 function editMember(id){const x=adminMembers.find(m=>m.member_id===id);msg('');
   panel(`<h2>${x?'แก้ไขสมาชิก':'เพิ่มสมาชิก'}</h2>`+form([['u','ชื่อผู้ใช้'],['p',x?'รหัสผ่านใหม่ (เว้นว่าง = ใช้รหัสเดิม)':'รหัสผ่าน','password'],['n','ชื่อ-นามสกุล'],['t','เบอร์โทร']],`saveMember.bind(null,${x?id:0})`,'บันทึก')+`<button class="alt cancel" onclick="go('members')">ยกเลิก</button>`);
   if(x){setVal('u',x.username);setVal('n',x.full_name);setVal('t',x.phone)}}
 const saveMember=id=>act(()=>api('/api/admin/members'+(id?'/'+id:''),{username:val('u'),password:val('p'),full_name:val('n'),phone:val('t')}),'members','บันทึกสมาชิกสำเร็จ');
-const delBook=id=>{const x=adminBooks.find(b=>b.book_id===id);if(confirm(`ลบหนังสือ "${x.title}" ?`))act(()=>api(`/api/admin/books/${id}/delete`,{}),'addBook','ลบหนังสือแล้ว')};
 const delMember=id=>{const x=adminMembers.find(m=>m.member_id===id);if(confirm(`ลบสมาชิก "${x.full_name}" ?`))act(()=>api(`/api/admin/members/${id}/delete`,{}),'members','ลบสมาชิกแล้ว')};
 
 // แอนิเมชันตอนเข้าหน้า
@@ -179,6 +193,36 @@ if(matchMedia('(hover:hover)').matches){
     if(c&&!zoom&&!c.contains(e.relatedTarget))clearTimeout(zoomTimer)});
   ['scroll','wheel','resize'].forEach(n=>addEventListener(n,closeZoom,true))}
 
+// หน้าต่างลอยแสดงสถานะหนังสือ
+async function openStatus(id){closeZoom();msg('');
+  try{const x=(await api('/api/books')).find(b=>b.book_id===id);
+    if(!x)return msg('หนังสือเล่มนี้ถูกลบแล้ว');
+    let action='',history='',info=`<h2>${esc(x.title)}</h2><p>${esc(x.author)}</p><p>${st(x.status)}</p>`;
+    if(me.admin){const [h,members]=await Promise.all([api(`/api/admin/books/${id}/history`),api('/api/admin/members')]);
+      info=`<p>${st(x.status)}</p>`+[['et','ชื่อหนังสือ','text'],['ea','ผู้แต่ง','text'],['ef','รูปปกใหม่ (ไม่เลือก = รูปเดิม)','file']].map(([i,l,t])=>`<label>${l}<input id="${i}" type="${t}"${t==='file'?' accept="image/png,image/jpeg,image/webp"':''}></label>`).join('')+
+        `<div class="edit-acts"><button onclick="editSave(${id})">บันทึก</button><button class="alt danger" onclick="editDelete(${id})">ลบหนังสือ</button></div>`;
+      const options=r=>(members.some(m=>m.member_id===r.member_id)?members:[...members,r]).map(m=>`<option value="${m.member_id}"${m.member_id===r.member_id?' selected':''}>${esc(m.full_name)}</option>`).join('');
+      history=`<h3>ประวัติยืม-คืน</h3><p class="hint">เว้นวันที่คืนว่าง = ยังไม่คืน</p><div class="scroll">${table(['ผู้ยืม','วันที่ยืม','วันที่คืน',''],h.map(r=>[
+        `<select id="hm${r.borrow_id}" aria-label="ผู้ยืม">${options(r)}</select>`,
+        `<input type="date" id="hb${r.borrow_id}" value="${esc(r.borrow_date)}" aria-label="วันที่ยืม">`,
+        `<input type="date" id="hr${r.borrow_id}" value="${esc(r.return_date)}" aria-label="วันที่คืน">`,
+        `<div class="acts"><button class="alt" onclick="borrowSave(${id},${r.borrow_id})">บันทึก</button><button class="alt danger" onclick="borrowDelete(${id},${r.borrow_id})">ลบ</button></div>`]))}</div>`}
+    else{const mine=me.member&&(await api('/api/history')).find(r=>r.book_id===id&&!r.return_date);
+      if(mine)action=`<button onclick="statusReturn(${mine.borrow_id})">คืน</button>`;
+      else if(x.status==='ว่าง')action=me.member?`<button onclick="statusBorrow(${id})">ยืม</button>`:`<button onclick="go('login')">ยืม</button>`}
+    const d=$('#status');
+    d.innerHTML=`<button class="alt close" onclick="$('#status').close()" aria-label="ปิด">✕</button>
+      <div class="split">${coverImg(x)}<div>${info}${action}</div></div><p id="dmsg" role="status"></p>${history}`;
+    if(me.admin){setVal('et',x.title);setVal('ea',x.author)}
+    if(!d.open)d.showModal();
+  }catch(e){msg(e.message)}}
+const statusBorrow=id=>{$('#status').close();act(()=>api('/api/borrow',{book_id:id}),current,'ยืมสำเร็จ')};
+const statusReturn=id=>{$('#status').close();act(()=>api('/api/return',{borrow_id:id}),current,'คืนสำเร็จ')};
+document.addEventListener('click',e=>{
+  if(e.target.id==='status')return e.target.close(); // คลิกพื้นหลังเพื่อปิด
+  const el=e.target.closest('[data-book]');
+  if(el&&!e.target.closest('button'))openStatus(Number(el.dataset.book))});
+
 const pages={
  home:async()=>{homeBooks=await api('/api/books');
   const name=me.member?esc(me.member.full_name):me.admin?'ผู้ดูแลระบบ':'';
@@ -189,7 +233,7 @@ const pages={
  register:async()=>panel('<h2>สมัครสมาชิก</h2>'+form([['u','ชื่อผู้ใช้'],['p','รหัสผ่าน','password'],['n','ชื่อ-นามสกุล'],['t','เบอร์โทร']],'doRegister','สมัคร')),
  login:async()=>panel('<h2>เข้าสู่ระบบ</h2>'+form([['u','ชื่อผู้ใช้'],['p','รหัสผ่าน','password']],'doLogin','เข้าสู่ระบบ')),
  dashboard:async()=>{const d=await api('/api/admin/dashboard');
-  const row=(x,date,tag)=>`<li>${x.cover?`<img src="covers/${esc(x.cover)}" alt="">`:'<i class="thumb"></i>'}<div><b>${esc(x.title)}</b><small>${esc(x.full_name)}</small></div>${tag}<time>${esc(date)}</time></li>`;
+  const row=(x,date,tag)=>`<li>${x.cover?`<img data-book="${x.book_id}" src="covers/${esc(x.cover)}" alt="">`:'<i class="thumb"></i>'}<div><b>${esc(x.title)}</b><small>${esc(x.full_name)}</small></div>${tag}<time>${esc(date)}</time></li>`;
   const block=(t,rows,empty)=>`<section><h3>${t}</h3>${rows.length?`<ul>${rows.join('')}</ul>`:`<p>${empty}</p>`}</section>`;
   const pct=d.total?Math.round(d.free*100/d.total):0;
   show(`<div class="gd"><h2>Dashboard</h2><div class="stats">${[['หนังสือทั้งหมด',d.total],['ว่าง',d.free],['ถูกยืม',d.borrowedCount],['สมาชิก',d.members]].map(([t,n])=>`<div class="stat"><span>${t}</span><b>${n}</b></div>`).join('')}</div>
@@ -205,9 +249,9 @@ const pages={
  members:async()=>{adminMembers=await api('/api/admin/members');
   manage('ข้อมูลสมาชิก','เพิ่มสมาชิก','editMember',['รหัส','ชื่อผู้ใช้','ชื่อ-นามสกุล','เบอร์โทร',''],
    adminMembers.map(x=>[x.member_id,esc(x.username),esc(x.full_name),esc(x.phone),actions('editMember','delMember',x.member_id)]))},
- addBook:async()=>{adminBooks=await api('/api/books');
-  manage('แก้ไขหนังสือ','เพิ่มหนังสือ','editBook',['ปก','ชื่อหนังสือ','ผู้แต่ง','สถานะ',''],
-   adminBooks.map(x=>[x.cover?`<img class="mini" src="covers/${esc(x.cover)}" alt="">`:'-',esc(x.title),esc(x.author),st(x.status),actions('editBook','delBook',x.book_id)]))},
+ addBook:async()=>{const b=await api('/api/books');
+  cards('แก้ไขหนังสือ',b,x=>st(x.status),'ยังไม่มีหนังสือ');
+  $('#view h2').outerHTML=`<div class="head top"><h2>แก้ไขหนังสือ</h2><button onclick="newBook()">เพิ่มหนังสือ</button></div>`},
  borrowed:async()=>{const b=await api('/api/admin/borrowed');list('หนังสือที่ถูกยืม',['ชื่อหนังสือ','ผู้ยืม','วันที่ยืม'],b.map(x=>[esc(x.title),esc(x.full_name),x.borrow_date]))}
 };
 const act=async(fn,after,okText)=>{try{await fn();await go(after);if(okText)msg(okText,true)}catch(e){msg(e.message)}};
@@ -216,8 +260,19 @@ const doLogin=async()=>{try{const r=await api('/api/login',{username:val('u'),pa
 const doBorrow=id=>act(()=>api('/api/borrow',{book_id:id}),'borrowPage','ยืมสำเร็จ');
 const doReturn=id=>act(()=>api('/api/return',{borrow_id:id}),'returnPage','คืนสำเร็จ');
 const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('อ่านไฟล์รูปไม่ได้'));r.readAsDataURL(f)});
-const saveBook=id=>act(async()=>{const f=document.getElementById('f').files[0];
-  if(f&&(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>2*1024*1024))throw new Error('รูปต้องเป็น JPG, PNG หรือ WEBP ไม่เกิน 2 MB');
-  await api('/api/admin/books'+(id?'/'+id:''),{title:val('t'),author:val('a'),image:f?await readFile(f):null})},'addBook','บันทึกหนังสือสำเร็จ');
+const readCover=async id=>{const f=document.getElementById(id).files[0];
+  if(!f)return null;
+  if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>2*1024*1024)throw new Error('รูปต้องเป็น JPG, PNG หรือ WEBP ไม่เกิน 2 MB');
+  return readFile(f)};
+const saveBook=()=>act(async()=>api('/api/admin/books',{title:val('t'),author:val('a'),image:await readCover('f')}),'addBook','บันทึกหนังสือสำเร็จ');
+
+// แก้ไขจากในหน้าต่างลอย: บันทึกแล้วรีเฟรชหน้าหลังและเปิดหน้าต่างเดิม
+function dmsg(t,ok){const m=$('#dmsg');m.textContent=t;m.className=ok?'ok':'err'}
+const dact=async(id,fn,okText)=>{try{await fn();await go(current);await openStatus(id);dmsg(okText,true)}catch(e){dmsg(e.message)}};
+const editSave=id=>dact(id,async()=>api('/api/admin/books/'+id,{title:val('et'),author:val('ea'),image:await readCover('ef')}),'บันทึกแล้ว');
+async function editDelete(id){if(!confirm(`ลบหนังสือ "${val('et')}" ?`))return;
+  try{await api(`/api/admin/books/${id}/delete`,{});await go(current);msg('ลบหนังสือแล้ว',true)}catch(e){dmsg(e.message)}}
+const borrowSave=(id,bid)=>dact(id,()=>api('/api/admin/borrows/'+bid,{member_id:Number(val('hm'+bid)),borrow_date:val('hb'+bid),return_date:val('hr'+bid)}),'บันทึกประวัติแล้ว');
+const borrowDelete=(id,bid)=>{if(confirm('ลบประวัติรายการนี้ถาวร ?'))dact(id,()=>api(`/api/admin/borrows/${bid}/delete`,{}),'ลบประวัติแล้ว')};
 go('home');
 </script></body></html>

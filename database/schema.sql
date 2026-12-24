@@ -22,8 +22,12 @@ CREATE TABLE Book (
     author     VARCHAR(100) NOT NULL,
     status     VARCHAR(10)  NOT NULL DEFAULT 'ว่าง'
                CHECK (status IN ('ว่าง','ถูกยืม')),
+<<<<<<< HEAD
     cover      VARCHAR(100),
     deleted    INTEGER NOT NULL DEFAULT 0
+=======
+    cover      VARCHAR(100)
+>>>>>>> dc574c3aae7d3e5ed7f58d8754995a4436215e3b
 );
 
 CREATE TABLE Borrow (

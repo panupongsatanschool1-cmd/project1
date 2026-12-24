@@ -141,7 +141,7 @@ app.post('/api/return', memberOnly, (req, res) => {
 
 // 2.2.9 ประวัติยืม-คืนของสมาชิก
 app.get('/api/history', memberOnly, (req, res) => res.json(db.prepare(
-  `SELECT br.borrow_id, b.title, b.author, b.cover, br.borrow_date, br.return_date FROM Borrow br
+  `SELECT br.borrow_id, br.book_id, b.title, b.author, b.cover, br.borrow_date, br.return_date FROM Borrow br
    JOIN Book b ON b.book_id=br.book_id WHERE br.member_id=? ORDER BY br.borrow_id DESC`).all(req.session.member.member_id)));
 
 // 2.2.11 สมาชิกทั้งหมด (ไม่ส่งรหัสผ่าน)
@@ -177,6 +177,49 @@ app.post('/api/admin/books/:id/delete', adminOnly, (req, res) => {
   res.json({ ok: true });
 });
 
+// ประวัติยืม-คืนของหนังสือหนึ่งเล่ม (เฉพาะแอดมิน)
+app.get('/api/admin/books/:id/history', adminOnly, (req, res) => res.json(db.prepare(
+  `SELECT br.borrow_id, br.member_id, m.full_name, br.borrow_date, br.return_date FROM Borrow br
+   JOIN Member m ON m.member_id=br.member_id WHERE br.book_id=? ORDER BY br.borrow_id DESC`).all(req.params.id)));
+
+// แก้ / ลบประวัติยืม-คืน แล้วปรับสถานะหนังสือให้ตรงกับประวัติ
+const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+  !isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+const syncStatus = bookId => db.prepare(`UPDATE Book SET status = CASE WHEN EXISTS
+  (SELECT 1 FROM Borrow WHERE book_id=Book.book_id AND return_date IS NULL) THEN 'ถูกยืม' ELSE 'ว่าง' END WHERE book_id=?`).run(bookId);
+
+app.post('/api/admin/borrows/:id', adminOnly, (req, res) => {
+  const { member_id, borrow_date, return_date } = req.body;
+  const bad = error => res.status(400).json({ error });
+  const old = db.prepare('SELECT * FROM Borrow WHERE borrow_id=?').get(req.params.id);
+  if (!old) return res.status(404).json({ error: 'ไม่พบรายการ' });
+  if (!isDate(borrow_date) || (return_date && !isDate(return_date))) return bad('วันที่ไม่ถูกต้อง');
+  if (return_date && return_date < borrow_date) return bad('วันที่คืนต้องไม่ก่อนวันที่ยืม');
+  const m = Number.isInteger(member_id) && db.prepare('SELECT deleted FROM Member WHERE member_id=?').get(member_id);
+  if (!m || (m.deleted && member_id !== old.member_id)) return bad('ไม่พบสมาชิก');
+  if (!return_date) {
+    if (m.deleted) return bad('สมาชิกถูกลบแล้ว ต้องระบุวันที่คืน');
+    if (db.prepare('SELECT deleted FROM Book WHERE book_id=?').get(old.book_id).deleted) return bad('หนังสือถูกลบแล้ว ต้องระบุวันที่คืน');
+    if (db.prepare('SELECT 1 FROM Borrow WHERE book_id=? AND return_date IS NULL AND borrow_id<>?').get(old.book_id, old.borrow_id))
+      return bad('เล่มนี้มีรายการที่ยังไม่คืนอยู่แล้ว');
+  }
+  db.transaction(() => {
+    db.prepare('UPDATE Borrow SET member_id=?, borrow_date=?, return_date=? WHERE borrow_id=?')
+      .run(member_id, borrow_date, return_date || null, old.borrow_id);
+    syncStatus(old.book_id);
+  })();
+  res.json({ ok: true });
+});
+app.post('/api/admin/borrows/:id/delete', adminOnly, (req, res) => {
+  const old = db.prepare('SELECT book_id FROM Borrow WHERE borrow_id=?').get(req.params.id);
+  if (!old) return res.status(404).json({ error: 'ไม่พบรายการ' });
+  db.transaction(() => {
+    db.prepare('DELETE FROM Borrow WHERE borrow_id=?').run(req.params.id);
+    syncStatus(old.book_id);
+  })();
+  res.json({ ok: true });
+});
+
 // Dashboard ผู้ดูแลระบบ
 app.get('/api/admin/dashboard', adminOnly, (req, res) => {
   const count = sql => db.prepare(sql).get().n;
@@ -186,12 +229,12 @@ app.get('/api/admin/dashboard', adminOnly, (req, res) => {
     free: count("SELECT COUNT(*) n FROM Book WHERE status='ว่าง' AND deleted=0"),
     borrowedCount: count("SELECT COUNT(*) n FROM Book WHERE status='ถูกยืม' AND deleted=0"),
     members: count('SELECT COUNT(*) n FROM Member WHERE deleted=0'),
-    borrowed: db.prepare(`SELECT b.title, b.cover, m.full_name, br.borrow_date ${from} WHERE br.return_date IS NULL ORDER BY br.borrow_id DESC`).all(),
+    borrowed: db.prepare(`SELECT br.book_id, b.title, b.cover, m.full_name, br.borrow_date ${from} WHERE br.return_date IS NULL ORDER BY br.borrow_id DESC`).all(),
     // 5 เหตุการณ์ล่าสุด (การคืนอยู่หลังการยืมในวันเดียวกัน)
     recent: db.prepare(`SELECT * FROM (
-        SELECT 'ยืม' action, b.cover, b.title, m.full_name, br.borrow_date date, 0 step, br.borrow_id id ${from}
+        SELECT 'ยืม' action, br.book_id, b.cover, b.title, m.full_name, br.borrow_date date, 0 step, br.borrow_id id ${from}
         UNION ALL
-        SELECT 'คืน', b.cover, b.title, m.full_name, br.return_date, 1, br.borrow_id ${from} WHERE br.return_date IS NOT NULL
+        SELECT 'คืน', br.book_id, b.cover, b.title, m.full_name, br.return_date, 1, br.borrow_id ${from} WHERE br.return_date IS NOT NULL
       ) ORDER BY date DESC, id DESC, step DESC LIMIT 5`).all()
   });
 });
