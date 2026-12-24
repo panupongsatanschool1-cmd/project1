@@ -12,7 +12,8 @@ CREATE TABLE Member (
     username   VARCHAR(30)  NOT NULL UNIQUE,
     password   VARCHAR(50)  NOT NULL,
     full_name  VARCHAR(100) NOT NULL,
-    phone      VARCHAR(15)
+    phone      VARCHAR(15),
+    deleted    INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE Book (
@@ -20,7 +21,9 @@ CREATE TABLE Book (
     title      VARCHAR(150) NOT NULL,
     author     VARCHAR(100) NOT NULL,
     status     VARCHAR(10)  NOT NULL DEFAULT 'ว่าง'
-               CHECK (status IN ('ว่าง','ถูกยืม'))
+               CHECK (status IN ('ว่าง','ถูกยืม')),
+    cover      VARCHAR(100),
+    deleted    INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE Borrow (
@@ -37,11 +40,8 @@ CREATE TABLE Borrow (
 INSERT INTO Admin (username, password, full_name) VALUES ('admin','admin123','ผู้ดูแลระบบ');
 
 INSERT INTO Member (username, password, full_name, phone) VALUES
-('somchai','1234','สมชาย ใจดี','0811111111'),
-('somying','1234','สมหญิง รักเรียน','0822222222'),
-('malee','1234','มาลี สุขสบาย','0833333333');
+('panupong','1234','panupong','0812223333'),
+('pati','1234','ปฎิภาณ','0845554446'),
+('Noppadol','1234','นพดล','0825557777');
 
-INSERT INTO Book (title, author, status) VALUES
-('การเขียนโปรแกรมเบื้องต้น','อ.ปรีชา','ว่าง'),
-('ฐานข้อมูลสำหรับมือใหม่','อ.วิภา','ว่าง'),
-('พื้นฐานเครือข่ายคอมพิวเตอร์','อ.สมศักดิ์','ว่าง');
+-- หนังสือตัวอย่าง: รัน  node ../database/update_books.js  จากโฟลเดอร์ src
